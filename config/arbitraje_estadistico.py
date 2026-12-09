@@ -2,9 +2,11 @@
 entrada y salida, costes y control del sobreajuste.
 """
 
-# Universo: acciones del mismo sector (petróleo y gas integrado y de exploración en EE. UU.).
-# Los pares tienen sentido entre empresas expuestas al mismo factor común (el crudo).
-UNIVERSE = ["XOM", "CVX", "COP", "EOG", "OXY", "DVN", "HES", "MRO", "APA", "PSX", "VLO", "MPC"]
+# Universo: acciones del mismo sector (petróleo y gas de EE. UU.: integradas, exploración,
+# refino y servicios). Los pares tienen sentido entre empresas expuestas al mismo factor común
+# (el crudo). Solo empresas que siguen cotizando hoy: Hess y Marathon Oil, compradas en 2024-25,
+# no tienen precios recientes. Eso introduce un sesgo de supervivencia, declarado en el README.
+UNIVERSE = ["XOM", "CVX", "COP", "EOG", "OXY", "DVN", "APA", "PSX", "VLO", "MPC", "SLB", "HAL"]
 
 # Historia descargada.
 HISTORY_PERIOD = "10y"

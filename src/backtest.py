@@ -64,49 +64,70 @@ def pair_returns(prices: pd.DataFrame, model: PairModel, entry: float, exit_: fl
     return pd.Series(gross.to_numpy() - costs, index=prices.index)
 
 
+def fit_pair(logs: pd.DataFrame, y: str, x: str, level: float = 0.05, lags: int = 1) -> tuple[PairModel, bool]:
+    """Ajusta un par en un sentido (y sobre x) y dice si es cointegrado al nivel ``level``. El
+    modelo se devuelve siempre: el Sharpe deflactado necesita también los pares descartados."""
+    result = engle_granger(logs[y].to_numpy(), logs[x].to_numpy(), lags=lags)
+    ou = fit_ou(result.residuals)
+    model = PairModel(y, x, result.beta, float(result.residuals.mean() + result.alpha),
+                      float(result.residuals.std(ddof=1)), ou.half_life, result.adf_statistic)
+    return model, result.cointegrated(level)
+
+
+def all_fits(prices: pd.DataFrame, level: float = 0.05, lags: int = 1) -> list[tuple[PairModel, bool]]:
+    """Todos los pares de ``prices`` en los dos sentidos (Engle-Granger no es simétrico)."""
+    logs = np.log(prices)
+    return [fit_pair(logs, y, x, level, lags) for a, b in combinations(prices.columns, 2) for y, x in ((a, b), (b, a))]
+
+
 def select_pairs(prices: pd.DataFrame, n_pairs: int, max_half_life: float, level: float = 0.05,
                  lags: int = 1) -> tuple[list[PairModel], int]:
-    """Prueba todos los pares de ``prices`` (en ambos sentidos, porque Engle-Granger no es
-    simétrico) y devuelve los ``n_pairs`` cointegrados con menor vida media, junto con el
-    número de pares probados (lo necesita el Sharpe deflactado)."""
-    logs = np.log(prices)
-    candidates, tested = [], 0
-    for a, b in combinations(prices.columns, 2):
-        best = None
-        for y, x in ((a, b), (b, a)):
-            tested += 1
-            result = engle_granger(logs[y].to_numpy(), logs[x].to_numpy(), lags=lags)
-            if not result.cointegrated(level):
-                continue
-            ou = fit_ou(result.residuals)
-            if not ou.mean_reverting or ou.half_life > max_half_life:
-                continue
-            model = PairModel(y, x, result.beta, float(result.residuals.mean() + result.alpha),
-                              float(result.residuals.std(ddof=1)), ou.half_life, result.adf_statistic)
-            if best is None or model.adf_statistic < best.adf_statistic:
-                best = model
-        if best is not None:
-            candidates.append(best)
-    candidates.sort(key=lambda m: m.half_life)
-    return candidates[:n_pairs], tested
+    """De todos los pares probados, los ``n_pairs`` cointegrados con menor vida media (de cada
+    pareja de acciones, el sentido con el ADF más negativo), y el número de pares probados."""
+    fits = all_fits(prices, level, lags)
+    best_by_pair: dict[frozenset, PairModel] = {}
+    for model, cointegrated in fits:
+        if not cointegrated or not np.isfinite(model.half_life) or model.half_life > max_half_life:
+            continue
+        key = frozenset((model.y, model.x))
+        if key not in best_by_pair or model.adf_statistic < best_by_pair[key].adf_statistic:
+            best_by_pair[key] = model
+    candidates = sorted(best_by_pair.values(), key=lambda m: m.half_life)
+    return candidates[:n_pairs], len(fits)
 
 
 def walk_forward(prices: pd.DataFrame, *, formation_days: int, trading_days: int, n_pairs: int,
                  max_half_life: float, entry: float, exit_: float, cost_rate: float) -> dict:
     """Recorre la historia en bloques formación -> trading y encadena los retornos de trading.
     Cada bloque reparte el capital a partes iguales entre los pares elegidos (si no hay
-    ninguno, ese bloque queda en liquidez)."""
-    returns, log, total_tested = [], [], 0
+    ninguno, ese bloque queda en liquidez).
+
+    Además, para medir el sobreajuste, registra el Sharpe que los pares elegidos tenían dentro
+    de su propia ventana de formación y el de todos los pares probados ("ensayos")."""
+    returns, log, trial_sharpes, total_tested = [], [], [], 0
     for start in range(0, len(prices) - formation_days - trading_days + 1, trading_days):
         formation = prices.iloc[start : start + formation_days]
         trading = prices.iloc[start + formation_days : start + formation_days + trading_days]
         models, tested = select_pairs(formation, n_pairs, max_half_life)
         total_tested += tested
-        if models:
-            block = pd.concat([pair_returns(trading, m, entry, exit_, cost_rate) for m in models], axis=1).mean(axis=1)
-        else:
-            block = pd.Series(0.0, index=trading.index)
+        trial_sharpes += [_sharpe(pair_returns(formation, m, entry, exit_, cost_rate)) for m, _ in all_fits(formation)]
+
+        def portfolio(window: pd.DataFrame) -> pd.Series:
+            if not models:
+                return pd.Series(0.0, index=window.index)
+            return pd.concat([pair_returns(window, m, entry, exit_, cost_rate) for m in models], axis=1).mean(axis=1)
+
+        block = portfolio(trading)
         returns.append(block)
         log.append({"trading_start": trading.index[0], "trading_end": trading.index[-1],
-                    "pairs": [f"{m.y}/{m.x}" for m in models], "half_lives": [m.half_life for m in models]})
-    return {"returns": pd.concat(returns), "log": log, "pairs_tested": total_tested}
+                    "pairs": [f"{m.y}/{m.x}" for m in models], "half_lives": [m.half_life for m in models],
+                    "in_sample_sharpe": _sharpe(portfolio(formation)) if models else np.nan,
+                    "out_of_sample_sharpe": _sharpe(block) if models else np.nan})
+    return {"returns": pd.concat(returns), "log": log, "pairs_tested": total_tested,
+            "trial_sharpes": np.array(trial_sharpes)}
+
+
+def _sharpe(returns: pd.Series) -> float:
+    """Sharpe por periodo (0 si la serie no se mueve, por ejemplo un par que nunca operó)."""
+    deviation = returns.std(ddof=1)
+    return float(returns.mean() / deviation) if deviation > 0 else 0.0

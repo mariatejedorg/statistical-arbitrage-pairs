@@ -1,0 +1,26 @@
+{
+  "net": {
+    "serie": "Neto de costes",
+    "rentabilidad_anualizada": -0.02233702403293525,
+    "volatilidad_anualizada": 0.07906530182551609,
+    "sharpe_ratio": -0.28251361238371453,
+    "max_drawdown": -0.2881897137039511
+  },
+  "gross": {
+    "serie": "Sin costes",
+    "rentabilidad_anualizada": -0.018749622714057224,
+    "volatilidad_anualizada": 0.07914799408772807,
+    "sharpe_ratio": -0.23689321416377324,
+    "max_drawdown": -0.27262990516647545
+  },
+  "in_sample_sharpe": 2.91618900386418,
+  "out_of_sample_sharpe": -0.24630694496078837,
+  "psr": 0.238175984743756,
+  "dsr": 5.991396488868995e-22,
+  "pairs_tested": 2244,
+  "expected_max_sharpe": 3.0593779579767406,
+  "bootstrap_interval": [
+    -0.8037291969019589,
+    0.31270856673392317
+  ]
+}
