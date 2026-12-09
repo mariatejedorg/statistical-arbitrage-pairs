@@ -4,7 +4,8 @@ title = "Statistical Arbitrage: Cointegrated Pairs"
 category = "Systematic Trading"
 order = 190
 description = "Trades cointegrated stock pairs found with an Engle-Granger test written by hand, walk-forward and net of costs, and asks whether the Sharpe ratio survives the deflated-Sharpe correction for the number of pairs tried."
-tags = ["monte-carlo"]
+tags = ["backtest", "statistics", "cross-project"]
+depends_on = ["momentum-backtest"]
 
 [outputs]
 dashboard = "outputs/dashboard.html"
@@ -15,16 +16,21 @@ symbols = []
 
 # What the run prints, so the workbench can chart it over time (see `qw doctor`, History tab).
 [[metrics]]
-name = "expected_price"
-pattern = 'Expected final price:\s*(-?[\d.]+)'
+name = "out_of_sample_sharpe"
+pattern = 'Out-of-sample Sharpe \(net\):\s*(-?[\d.]+)'
 kind = "float"
 
 [[metrics]]
-name = "sharpe"
-pattern = 'Sharpe ratio \(median path\):\s*(-?[\d.]+)'
+name = "in_sample_sharpe"
+pattern = 'In-sample Sharpe of the selected pairs:\s*(-?[\d.]+)'
 kind = "float"
 
 [[metrics]]
-name = "max_drawdown"
-pattern = 'Maximum drawdown \(median path\):\s*(-?[\d.]+)%'
+name = "deflated_sharpe"
+pattern = 'Deflated Sharpe ratio:\s*(-?[\d.]+)'
+kind = "float"
+
+[[metrics]]
+name = "annual_return_net"
+pattern = 'Annual return net of costs:\s*(-?[\d.]+)%'
 kind = "percent"
