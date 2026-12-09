@@ -1,31 +1,43 @@
-"""Parameters of Statistical Arbitrage: Cointegrated Pairs.
-
-Everything a person may want to change without touching the logic lives here, each with a
-comment saying what it does. The Quant Workbench reads these comments to build its
-configuration form, so keep one comment block above every constant.
+"""Parámetros del arbitraje estadístico: universo de pares, ventanas walk-forward, reglas de
+entrada y salida, costes y control del sobreajuste.
 """
 
-# Seed of the random number generator: the same seed gives the same simulation on every run,
-# which is what makes the results reproducible (and defensible).
-SEED = 42
+# Universo: acciones del mismo sector (petróleo y gas integrado y de exploración en EE. UU.).
+# Los pares tienen sentido entre empresas expuestas al mismo factor común (el crudo).
+UNIVERSE = ["XOM", "CVX", "COP", "EOG", "OXY", "DVN", "HES", "MRO", "APA", "PSX", "VLO", "MPC"]
 
-# Price at the start of every simulated path.
-INITIAL_PRICE = 100.0
+# Historia descargada.
+HISTORY_PERIOD = "10y"
 
-# Expected annual return of the asset (0.08 = 8 % a year).
-DRIFT = 0.08
+# Sesiones de la ventana de formación (donde se eligen pares y se fijan sus parámetros).
+FORMATION_DAYS = 252
 
-# Annual volatility: the standard deviation of yearly returns (0.20 = 20 %).
-VOLATILITY = 0.20
+# Sesiones de la ventana de trading que sigue a cada formación (fuera de muestra).
+TRADING_DAYS = 126
 
-# Number of trading days simulated (252 is one market year).
-N_STEPS = 252
+# Pares operados a la vez en cada ventana (los de vida media más corta entre los cointegrados).
+N_PAIRS = 5
 
-# Number of independent price paths. More paths give a smoother estimate and a slower run.
-N_PATHS = 500
+# Vida media máxima admitida, en sesiones: un par que tarda meses en revertir no se opera.
+MAX_HALF_LIFE = 30.0
 
-# Trading days in a year, used to turn annual figures into daily ones and back.
+# Nivel del test de Engle-Granger.
+SIGNIFICANCE_LEVEL = 0.05
+
+# Retardos del test ADF sobre los residuos.
+ADF_LAGS = 1
+
+# Z-score a partir del cual se abre una posición, y por debajo del cual se cierra.
+ENTRY_Z = 2.0
+EXIT_Z = 0.5
+
+# Coste por operación, en puntos básicos del nominal negociado (ida o vuelta).
+TRANSACTION_COST_BP = 10.0
+
+# Sesiones de bolsa por año, para anualizar.
 TRADING_DAYS_PER_YEAR = 252
 
-# Annual risk-free rate used by the Sharpe ratio.
-RISK_FREE_RATE = 0.0
+# Bootstrap estacionario: longitud media de bloque (sesiones), muestras y semilla.
+BOOTSTRAP_BLOCK = 20
+BOOTSTRAP_SAMPLES = 2000
+SEED = 7

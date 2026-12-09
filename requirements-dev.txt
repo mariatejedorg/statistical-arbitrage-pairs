@@ -1,0 +1,3 @@
+pytest
+# Solo como referencia independiente en los tests (ADF y Engle-Granger), nunca en src/.
+statsmodels
