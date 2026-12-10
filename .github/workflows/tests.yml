@@ -14,14 +14,14 @@ jobs:
     steps:
       # Este proyecto carga las métricas del proyecto 2 por ruta (../proyecto-2-.../src), así
       # que se descargan los dos repositorios uno al lado del otro, como en el portfolio local.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: proyecto-19-arbitraje-estadistico
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: mariatejedorg/momentum-backtest
           path: proyecto-2-momentum-backtest
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
           cache: pip
